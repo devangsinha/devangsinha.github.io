@@ -3,37 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'">
   <title>Resideo for Pebble</title>
-  <style>
-    :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
-    body { margin: 0 auto; max-width: 36rem; padding: 1.25rem; }
-    h1 { margin-bottom: .25rem; }
-    p { line-height: 1.45; }
-    label { display: block; font-weight: 650; margin-top: 1rem; }
-    input, select, button { box-sizing: border-box; font: inherit; padding: .75rem; width: 100%; }
-    input, select { margin-top: .35rem; }
-    button { border: 0; border-radius: .6rem; cursor: pointer; font-weight: 700; margin-top: 1rem; }
-    .primary { background: #0875bd; color: white; }
-    .secondary { background: #53606a; color: white; }
-    .danger { background: #b72d2d; color: white; }
-    .note { background: color-mix(in srgb, #e9a23b 18%, transparent); border-radius: .6rem; padding: .8rem; }
-    #oauthError { color: #c93434; font-weight: 650; }
-  </style>
+  <link rel="stylesheet" href="config.css">
 </head>
 <body>
   <h1>Resideo for Pebble</h1>
   <p>Connect your Honeywell Home developer application, then choose the thermostat shown on your watch.</p>
-  <p class="note">This direct-connect build stores the API secret and OAuth tokens in PebbleKit JS storage on your phone. Do not use someone else’s API credentials.</p>
+  <p class="note">Your Resideo password is entered only on api.honeywellhome.com. This personal direct-connect build stores the Consumer Secret and OAuth tokens in PebbleKit JS storage on your phone.</p>
   <p id="oauthError" hidden></p>
 
-  <label for="clientId">API key / client ID</label>
+  <label for="clientId">Consumer Key / client ID</label>
   <input id="clientId" autocomplete="off" spellcheck="false">
 
-  <label for="clientSecret">API secret</label>
+  <label for="clientSecret">Consumer Secret</label>
   <input id="clientSecret" type="password" autocomplete="off" spellcheck="false" placeholder="Required when connecting">
 
   <label for="redirectUri">OAuth callback URL</label>
-  <input id="redirectUri" autocomplete="off" spellcheck="false">
+  <input id="redirectUri" autocomplete="off" spellcheck="false" readonly>
 
   <button id="connect" class="primary">Connect Resideo account</button>
 
@@ -44,98 +32,8 @@
   </section>
 
   <button id="disconnect" class="danger">Disconnect and clear credentials</button>
+  <button id="clearBrowser" class="secondary">Clear temporary browser data</button>
 
-  <script>
-    (function () {
-      'use strict';
-      var params = new URLSearchParams(location.search);
-      var existing = {};
-      try { existing = JSON.parse(params.get('data') || '{}'); } catch (_) {}
-
-      var clientId = document.getElementById('clientId');
-      var clientSecret = document.getElementById('clientSecret');
-      var redirectUri = document.getElementById('redirectUri');
-      var thermostat = document.getElementById('thermostat');
-      var deviceSection = document.getElementById('deviceSection');
-      var oauthError = document.getElementById('oauthError');
-
-      clientId.value = existing.clientId || '';
-      redirectUri.value = existing.redirectUri || (location.origin + location.pathname);
-
-      (existing.thermostats || []).forEach(function (item) {
-        var option = document.createElement('option');
-        option.value = JSON.stringify({ deviceId: item.deviceId, locationId: item.locationId });
-        option.textContent = item.locationName + ' — ' + item.name;
-        if (item.deviceId === existing.deviceId && String(item.locationId) === String(existing.locationId)) option.selected = true;
-        thermostat.appendChild(option);
-      });
-      deviceSection.hidden = thermostat.options.length === 0;
-
-      function closeWith(value) {
-        location.href = 'pebblejs://close#' + encodeURIComponent(JSON.stringify(value));
-      }
-
-      function randomState() {
-        var values = new Uint32Array(4);
-        crypto.getRandomValues(values);
-        return Array.prototype.map.call(values, function (value) { return value.toString(16); }).join('');
-      }
-
-      var code = params.get('code');
-      var returnedState = params.get('state');
-      var oauthFailure = params.get('error_description') || params.get('error');
-      if (oauthFailure) {
-        oauthError.textContent = oauthFailure;
-        oauthError.hidden = false;
-      } else if (code) {
-        var pending = {};
-        try { pending = JSON.parse(localStorage.getItem('resideo.pending') || '{}'); } catch (_) {}
-        if (!pending.state || pending.state !== returnedState) {
-          oauthError.textContent = 'OAuth state mismatch. Start the connection again.';
-          oauthError.hidden = false;
-        } else {
-          localStorage.removeItem('resideo.pending');
-          closeWith({
-            clientId: pending.clientId,
-            clientSecret: pending.clientSecret,
-            redirectUri: pending.redirectUri,
-            authorizationCode: code
-          });
-          return;
-        }
-      }
-
-      document.getElementById('connect').addEventListener('click', function () {
-        if (!clientId.value.trim() || !clientSecret.value || !redirectUri.value.trim()) {
-          oauthError.textContent = 'API key, secret, and callback URL are required.';
-          oauthError.hidden = false;
-          return;
-        }
-        var pending = {
-          clientId: clientId.value.trim(),
-          clientSecret: clientSecret.value,
-          redirectUri: redirectUri.value.trim(),
-          state: randomState()
-        };
-        localStorage.setItem('resideo.pending', JSON.stringify(pending));
-        location.href = 'https://api.honeywellhome.com/oauth2/authorize?' + new URLSearchParams({
-          response_type: 'code',
-          client_id: pending.clientId,
-          redirect_uri: pending.redirectUri,
-          state: pending.state
-        }).toString();
-      });
-
-      document.getElementById('save').addEventListener('click', function () {
-        var selected = JSON.parse(thermostat.value);
-        closeWith({ deviceId: selected.deviceId, locationId: selected.locationId });
-      });
-
-      document.getElementById('disconnect').addEventListener('click', function () {
-        closeWith({ disconnect: true });
-      });
-    }());
-  </script>
+  <script src="config.js" defer></script>
 </body>
 </html>
-
