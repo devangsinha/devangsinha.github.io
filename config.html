@@ -10,20 +10,13 @@
 </head>
 <body>
   <h1>Resideo for Pebble</h1>
-  <p>Connect your Honeywell Home developer application, then choose the thermostat shown on your watch.</p>
-  <p class="note">Your Resideo password is entered only on api.honeywellhome.com. This personal direct-connect build stores the Consumer Secret and OAuth tokens in PebbleKit JS storage on your phone.</p>
+  <p>Link your Resideo &ndash; Smart Home account, then choose the thermostat shown on your watch.</p>
+  <p class="note">This uses the unofficial Resideo mobile-app connection, not the retired developer API. The refresh token is kept in PebbleKit JS storage on your phone; this page never writes it to browser storage.</p>
   <p id="oauthError" hidden></p>
 
-  <label for="clientId">Consumer Key / client ID</label>
-  <input id="clientId" autocomplete="off" spellcheck="false">
-
-  <label for="clientSecret">Consumer Secret</label>
-  <input id="clientSecret" type="password" autocomplete="off" spellcheck="false" placeholder="Required when connecting">
-
-  <label for="redirectUri">OAuth callback URL</label>
-  <input id="redirectUri" autocomplete="off" spellcheck="false" readonly>
-
-  <button id="connect" class="primary">Connect Resideo account</button>
+  <label for="refreshToken">Resideo refresh token</label>
+  <textarea id="refreshToken" rows="4" autocomplete="off" spellcheck="false" placeholder="Paste the refresh token generated on your computer"></textarea>
+  <button id="connect" class="primary">Link Resideo account</button>
 
   <section id="deviceSection" hidden>
     <label for="thermostat">Thermostat</label>
@@ -32,7 +25,7 @@
   </section>
 
   <button id="disconnect" class="danger">Disconnect and clear credentials</button>
-  <button id="clearBrowser" class="secondary">Clear temporary browser data</button>
+  <button id="clearBrowser" class="secondary">Clear browser data</button>
 
   <script src="config.js" defer></script>
 </body>

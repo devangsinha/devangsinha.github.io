@@ -3,8 +3,9 @@ body { margin: 0 auto; max-width: 36rem; padding: 1.25rem; }
 h1 { margin-bottom: .25rem; }
 p { line-height: 1.45; }
 label { display: block; font-weight: 650; margin-top: 1rem; }
-input, select, button { box-sizing: border-box; font: inherit; padding: .75rem; width: 100%; }
-input, select { margin-top: .35rem; }
+input, select, textarea, button { box-sizing: border-box; font: inherit; padding: .75rem; width: 100%; }
+input, select, textarea { margin-top: .35rem; }
+textarea { resize: vertical; }
 input[readonly] { opacity: .75; }
 button { border: 0; border-radius: .6rem; cursor: pointer; font-weight: 700; margin-top: 1rem; }
 .primary { background: #0875bd; color: white; }
